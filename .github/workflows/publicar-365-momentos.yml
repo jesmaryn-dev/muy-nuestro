@@ -1,0 +1,62 @@
+name: Publicar 365 Momentos 2027
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publicar-365-momentos.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Añadir 365 Momentos al catálogo
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          page = Path('index.html')
+          source = page.read_text(encoding='utf-8')
+          if 'id="momentos-2027"' not in source:
+              edits = {'</head>': '<style id="momentos-2027-css">\n#momentos-2027{scroll-margin-top:125px;margin:26px auto 42px}\n.momentos-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.84fr);gap:clamp(24px,5vw,56px);align-items:center;padding:clamp(22px,4vw,46px)}\n.momentos-layout p,.momentos-layout li{line-height:1.6}\n.momentos-layout ul{padding-left:1.25rem;margin:1rem 0}\n.momentos-cover{margin:0;width:100%;max-width:400px;justify-self:center}\n.momentos-cover img{height:auto;width:100%;border-radius:18px}\n.momentos-links{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}\n.momentos-links .cta{margin:0;background:#006567}\n.momentos-links .cta:first-child{background:#8f472f}\n.momentos-layout details{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}\n.momentos-layout summary{cursor:pointer;font-weight:700}\n@media(max-width:760px){.momentos-layout{grid-template-columns:minmax(0,1fr)}.momentos-cover{max-width:360px}}\n@media(max-width:420px){.momentos-links .cta{width:100%;text-align:center}}\n</style>\n</head>', '<a href="#agenda-2027">📅 Agenda 2027 · Ya disponible</a>': '<a href="#agenda-2027">📅 Agenda 2027 · Ya disponible</a><a href="#momentos-2027">📸 365 Momentos 2027</a>', '<article class="choose-card"><h3>Guardar los cuidados en un PDF</h3>': '<article class="choose-card"><h3>Guardar mis recuerdos</h3><p><strong>365 Momentos 2027</strong></p><p>Calendario digital para guardar una foto al día y escribir sobre cada mes.</p><a href="#momentos-2027">Conocer 365 Momentos →</a></article><article class="choose-card"><h3>Guardar los cuidados en un PDF</h3>', '</div></section><section class="learning-space" id="comunicacion-aprendizaje"': '</div></section>\n<section class="wrap panel momentos-layout" id="momentos-2027" aria-labelledby="momentos-2027-title">\n  <div>\n    <p class="eyebrow">CALENDARIO FOTOGRÁFICO DIGITAL</p>\n    <h2 class="section-title" id="momentos-2027-title">365 Momentos 2027</h2>\n    <p><strong>Haz de tus días un libro de recuerdos.</strong> Guarda una foto al día y escribe sobre los momentos que quieres recordar.</p>\n    <ul>\n      <li>12 calendarios mensuales con espacio para tus fotos.</li>\n      <li>24 espacios para escribir, dos por mes.</li>\n      <li>Zoom, respaldo e impresión o guardado en PDF.</li>\n    </ul>\n    <p>Elige la <strong>edición Clásica</strong> en crema y terracota o la <strong>edición Color</strong> en turquesa, coral y azul marino. Se venden por separado en Payhip.</p>\n    <div class="momentos-links">\n      <a class="cta" href="https://payhip.com/b/oDhyd" target="_blank" rel="noopener noreferrer">Comprar Clásica en Payhip</a>\n      <a class="cta" href="https://payhip.com/b/XJOQZ" target="_blank" rel="noopener noreferrer">Comprar Color en Payhip</a>\n    </div>\n    <details>\n      <summary>Cómo instalar y activar 365 Momentos</summary>\n      <ol>\n        <li>Después de comprar, copia tu código de Payhip y abre el enlace de la guía en PDF.</li>\n        <li>En iPhone, abre el enlace en Safari y toca <strong>Compartir</strong> y <strong>Agregar a Inicio</strong>. En Android, abre el enlace en Chrome y elige <strong>Instalar</strong> en el menú de los tres puntos.</li>\n        <li>Abre el icono de 365 Momentos y activa tu edición con el código de compra. También puedes utilizarla en el navegador de tu computadora.</li>\n      </ol>\n    </details>\n  </div>\n  <figure class="momentos-cover">\n    <img src="assets/365-momentos-2027.webp" alt="Portadas de Clásica y Color, calendario de enero con fotos de ejemplo, índice y página de recuerdos de 365 Momentos" width="900" height="1125" loading="lazy" decoding="async">\n  </figure>\n</section>\n<section class="learning-space" id="comunicacion-aprendizaje"'}
+              for old, new in edits.items():
+                  if source.count(old) != 1:
+                      raise SystemExit('No se encontró una referencia única del catálogo.')
+                  source = source.replace(old, new, 1)
+              page.write_text(source, encoding='utf-8')
+
+          assert source.count('id="momentos-2027"') == 1
+          assert source.count('href="#momentos-2027"') == 2
+          assert 'https://payhip.com/b/oDhyd' in source
+          assert 'https://payhip.com/b/XJOQZ' in source
+          assert Path('assets/365-momentos-2027.webp').is_file()
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Añade 365 Momentos 2027 al catálogo"
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Esperar disponibilidad del archivo de publicación
+        run: sleep 20
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
