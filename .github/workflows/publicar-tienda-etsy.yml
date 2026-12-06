@@ -1,0 +1,65 @@
+name: Publicar la tienda de Muy Nuestro en Etsy
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publicar-tienda-etsy.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Añadir la invitación a Etsy
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          page = Path("index.html")
+          source = page.read_text(encoding="utf-8")
+          if 'id="tienda-etsy"' not in source:
+              edits = [
+                  ("</head>", '<style id="etsy-store-style">\n.etsy-store{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr);align-items:center;gap:clamp(24px,6vw,90px);margin:28px auto 54px;padding:clamp(28px,4vw,54px);border:1px solid #d8d3be;border-radius:28px;background:linear-gradient(115deg,#fcf7ef 36%,#e8eadb);box-shadow:var(--shadow)}\n.etsy-store h2{font-size:clamp(34px,4.1vw,54px);line-height:1.1;margin:0 0 18px}\n.etsy-store p{max-width:48ch;margin:0 0 16px;color:#514436;line-height:1.65}\n.etsy-store img{width:100%;max-width:330px;height:auto;justify-self:end;border-radius:18px;box-shadow:0 10px 24px rgba(66,53,31,.16)}\n.etsy-store .cta{margin-top:8px;background:#834329;color:var(--paper);text-align:center;line-height:1.25}\n.etsy-store .cta:hover{background:#6e3520}\nnav .etsy-nav-link{color:#914b31}\n@media(max-width:720px){\n  .etsy-store{grid-template-columns:minmax(0,1fr);margin:22px auto 34px;padding:clamp(20px,5.5vw,30px)}\n  .etsy-store img{max-width:370px;justify-self:center}\n  .etsy-store .cta{display:block}\n}\n</style>\n' + "</head>"),
+                  ('<a href="#productos">Productos digitales</a>', '<a href="#productos">Productos digitales</a><a class="etsy-nav-link" href="#tienda-etsy">Tienda en Etsy</a>'),
+                  ('<section class="wrap choose-space" id="productos"', '<section class="wrap etsy-store" id="tienda-etsy" aria-labelledby="etsy-store-title">\n  <div>\n    <h2 id="etsy-store-title">Visita nuestra<br>tienda en Etsy</h2>\n    <p>Desde Puerto Rico creamos recursos digitales para la vida en familia, el aprendizaje de niños y jóvenes especiales y el cuidado de tus mascotas.</p>\n    <p>Encuentra <strong>pictogramas en español, agendas y 365 Momentos 2027</strong>.</p>\n    <a class="cta" href="https://muynuestro.etsy.com">Visitar Muy Nuestro en Etsy</a>\n  </div>\n  <img src="assets/muy-nuestro-etsy.webp" alt="Una mujer con una taza de Muy Nuestro junto a su perro y la Agenda 2027" width="800" height="1064" loading="lazy" decoding="async">\n</section>\n' + '<section class="wrap choose-space" id="productos"'),
+              ]
+              for old, new in edits:
+                  if source.count(old) != 1:
+                      raise SystemExit("No se encontró una referencia única de la página.")
+                  source = source.replace(old, new, 1)
+              page.write_text(source, encoding="utf-8")
+
+          assert source.count('id="tienda-etsy"') == 1
+          assert source.count('href="#tienda-etsy"') == 1
+          assert 'https://muynuestro.etsy.com' in source
+          assert Path("assets/muy-nuestro-etsy.webp").is_file()
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Añade la invitación a la tienda de Etsy"
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Esperar disponibilidad del archivo de publicación
+        run: sleep 20
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
