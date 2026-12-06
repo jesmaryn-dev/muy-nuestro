@@ -1,0 +1,108 @@
+name: Publicar Épocas festivas
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publicar-epocas-festivas.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Integrar y verificar la sección festiva
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          from html.parser import HTMLParser
+
+          home = Path("index.html")
+          source = home.read_text(encoding="utf-8")
+          asset = Path("assets/un-abrazo-de-navidad.webp")
+          if not asset.is_file():
+              raise SystemExit("Falta la imagen aprobada del producto.")
+
+          css = """<style id="epocas-festivas-css">
+          #epocas-festivas{scroll-margin-top:120px;margin:27px auto 44px}
+          .festive-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:clamp(20px,5vw,55px);align-items:center;padding:clamp(24px,5vw,46px);margin-top:20px;border:1px solid #dfccc2;border-radius:28px;background:linear-gradient(130deg,#fffaf2,#f2e3df);box-shadow:var(--shadow)}
+          .festive-card h3{font-size:clamp(31px,4.1vw,48px);line-height:1.1;color:#713745}
+          .festive-card p{line-height:1.65;max-width:51ch;margin:13px 0}
+          .festive-card img{width:100%;height:auto;border-radius:18px}
+          .festive-card .cta{background:#713745}.festive-card .cta:hover{background:#572735}
+          .festive-price{font-weight:700;color:#713745}.festive-cta:focus-visible{outline:3px solid #687052;outline-offset:4px}
+          @media(max-width:710px){#epocas-festivas{scroll-margin-top:95px}.festive-card{grid-template-columns:minmax(0,1fr)}.festive-card img{max-width:510px}}
+          </style>
+          """
+          section = """<section class="wrap section" id="epocas-festivas" aria-labelledby="epocas-festivas-title">
+            <h2 class="section-title" id="epocas-festivas-title">Épocas festivas</h2>
+            <p class="section-sub">Detalles para compartir y guardar en las fechas que más queremos.</p>
+            <article class="festive-card" id="un-abrazo-de-navidad" aria-labelledby="un-abrazo-de-navidad-title">
+              <div>
+                <span class="tag">NAVIDAD · KIT DIGITAL EDITABLE</span>
+                <h3 id="un-abrazo-de-navidad-title">Un abrazo de Navidad</h3>
+                <p>Añade hasta tres fotos y tu propia dedicatoria. Envía un video con serenata por WhatsApp o imprime una tarjeta de 5 × 7 pulgadas y un adorno para el árbol.</p>
+                <p class="festive-price">$5.49 USD · Descarga digital</p>
+                <a class="cta festive-cta" href="https://www.etsy.com/us-es/listing/4633778024/tarjeta-navidena-editable-con-fotos">Ver Un abrazo de Navidad en Etsy</a>
+              </div>
+              <img src="assets/un-abrazo-de-navidad.webp" width="960" height="768" loading="lazy" decoding="async" alt="Vista del kit Un abrazo de Navidad con un sobre ilustrado, un árbol con tres fotos y una felicitación personalizada.">
+            </article>
+          </section>
+          """
+
+          if 'id="epocas-festivas"' not in source:
+              edits = [
+                  ('</head>', css + '</head>'),
+                  ('♡ Conoce Mi Voz</a></div>', '♡ Conoce Mi Voz</a><a href="#epocas-festivas">✦ Épocas festivas</a></div>'),
+                  ('<section class="wrap choose-space" id="productos"', section + '<section class="wrap choose-space" id="productos"'),
+              ]
+              for old, new in edits:
+                  if source.count(old) != 1:
+                      raise SystemExit("No se encontró una referencia única para la sección festiva.")
+                  source = source.replace(old, new, 1)
+              home.write_text(source, encoding="utf-8")
+
+          class SectionCheck(HTMLParser):
+              sections = 0
+              nav_links = 0
+              product_links = 0
+              def handle_starttag(self, tag, attributes):
+                  attrs = dict(attributes)
+                  if tag == "section" and attrs.get("id") == "epocas-festivas":
+                      self.sections += 1
+                  if tag == "a" and attrs.get("href") == "#epocas-festivas":
+                      self.nav_links += 1
+                  if tag == "a" and attrs.get("href","").startswith("https://www.etsy.com/us-es/listing/4633778024/"):
+                      self.product_links += 1
+          verify = SectionCheck()
+          verify.feed(source)
+          assert verify.sections == verify.nav_links == verify.product_links == 1
+          PYTHON
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Añade Épocas festivas y Un abrazo de Navidad"
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Esperar el archivo de publicación
+        run: sleep 20
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
