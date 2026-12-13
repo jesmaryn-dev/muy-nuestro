@@ -1,4 +1,5 @@
 const archive = document.querySelector('#archivo');
+const tip = document.querySelector('.tip');
 const shareButton = document.querySelector('.share-button');
 const shareStatus = document.querySelector('.share-status');
 const shareFallback = document.querySelector('.share-fallback');
@@ -12,8 +13,8 @@ shareButton.hidden = false;
 shareButton.addEventListener('click', async () => {
   const url = new URL(location.href);
   url.search = '';
-  url.hash = 'consejo-001';
-  const title = 'Consejo #001 — La armonía comienza en tu entrada';
+  url.hash = tip.id;
+  const title = `${tip.querySelector('.tip-number').textContent} — ${tip.querySelector('h3').textContent}`;
   shareStatus.textContent = '';
 
   if (navigator.share) {
@@ -35,3 +36,8 @@ shareButton.addEventListener('click', async () => {
     shareLink.select();
   }
 });
+
+// Keep links shared before the first edition moved to the archive working.
+if (tip.id === 'consejo-002' && location.hash === '#consejo-001') {
+  location.replace(new URL('001/#consejo-001', location.href));
+}

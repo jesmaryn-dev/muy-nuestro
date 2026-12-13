@@ -233,3 +233,63 @@ p { margin: 0 0 .85em; }
     background: var(--paper);
   }
 }
+
+.current-edition .palm-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: .8rem;
+}
+.current-edition .tip { scroll-margin-top: 1rem; }
+.current-edition .plant-care h4 { margin: .9rem 0 .35rem; }
+.current-edition .magic p + p { margin-top: .65em; }
+
+@media (min-width: 960px) {
+  .current-edition .composition { aspect-ratio: auto; background: none; }
+  .current-edition .site-header {
+    position: relative;
+    aspect-ratio: 1199 / 190;
+    background: var(--approved) 0 0 / 100% auto no-repeat;
+  }
+  .current-edition .brand { inset: 0 0 auto; height: auto; background: none; }
+  .current-edition .site-header nav { inset: 68.4% 0 0; height: auto; }
+  .current-edition .intro {
+    aspect-ratio: 1199 / 385;
+    background: var(--approved) 0 20.5% / 100% auto no-repeat;
+  }
+  .current-edition .collection-header h2,
+  .current-edition .tip-date, .current-edition .tip h3,
+  .current-edition .practical, .current-edition .magic {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .current-edition .collection-header h2 { margin: 0; }
+  .current-edition .tip-date { margin: 0 0 .6rem; padding: .25rem .5rem; border: 1px solid var(--line); }
+  .current-edition .tip h3 { margin: 0 0 .55rem; }
+  .current-edition .practical { margin: 0 0 .85em; }
+  .current-edition .magic { margin: 0; padding: .85rem; }
+  .current-edition .archive, .current-edition .tip-number,
+  .current-edition .attribution, .current-edition .sharing { position: static; }
+  .current-edition .archive { position: relative; inset: auto; }
+  .current-edition .archive summary { height: auto; min-height: 44px; background: var(--paper); border-color: var(--olive); color: var(--olive); }
+  .current-edition .tip {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+    gap: 1.5rem;
+    padding: .65rem;
+    border: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .current-edition .tip-copy { padding: .65rem .8rem .65rem 0; }
+  .current-edition .tip-number { margin: 0 0 .3rem; padding: 0; font-size: .79rem; border: 0; background: none; }
+  .current-edition .attribution { margin: .7rem 0; }
+  .current-edition .attribution a { display: inline; height: auto; color: var(--olive); }
+  .current-edition .attribution a:hover, .current-edition .attribution a:focus-visible { border: 0; }
+  .current-edition .share-button { min-height: 44px; width: auto; height: auto; background: var(--button); color: white; }
+}
