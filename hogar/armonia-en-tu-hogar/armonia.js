@@ -37,7 +37,8 @@ shareButton.addEventListener('click', async () => {
   }
 });
 
-// Keep links shared before the first edition moved to the archive working.
-if (tip.id === 'consejo-002' && location.hash === '#consejo-001') {
-  location.replace(new URL('001/#consejo-001', location.href));
+// Preserve links shared before earlier editions moved into the archive.
+const previousEdition = /^#consejo-(001|002)$/.exec(location.hash);
+if (tip.id === 'consejo-003' && previousEdition) {
+  location.replace(new URL(`${previousEdition[1]}/${location.hash}`, location.href));
 }
