@@ -38,7 +38,7 @@ shareButton.addEventListener('click', async () => {
 });
 
 // Preserve links shared before earlier editions moved into the archive.
-const previousEdition = /^#consejo-(001|002)$/.exec(location.hash);
-if (tip.id === 'consejo-003' && previousEdition) {
+const previousEdition = /^#consejo-(001|002|003)$/.exec(location.hash);
+if (tip.id === 'consejo-004' && previousEdition) {
   location.replace(new URL(`${previousEdition[1]}/${location.hash}`, location.href));
 }
