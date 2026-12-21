@@ -1,0 +1,56 @@
+name: Actualizar portada de Agenda 2027 - 21 diciembre
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/actualizar-portada-agenda-2027-2026-12-21.yml'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  corregir:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Sustituir solo la imagen autorizada
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('index.html')
+          s=p.read_bytes()
+          old="<figure class=\"agenda-2027-cover\"><img src=\"assets/agenda-muy-nuestro-2027-vigente.webp\" alt=\"Agenda Muy Nuestro 2027: versión imprimible y PDF rellenable\" loading=\"lazy\" width=\"1000\" height=\"1000\"/><figcaption>Dos versiones. Una sola compra.</figcaption></figure>".encode()
+          new="<figure class=\"agenda-2027-cover\"><img src=\"assets/agenda-muy-nuestro-2027-profesional-dos-versiones.jpg\" alt=\"Agenda 2027 — Edición Profesional: portada vigente y calendario de enero, PDF imprimible y rellenable\" loading=\"lazy\" width=\"2400\" height=\"1800\"/><figcaption>Dos versiones. Una sola compra.</figcaption></figure>".encode()
+          if s.count(old)!=1:
+              raise SystemExit('La imagen original no coincide exactamente. No se aplicaron cambios.')
+          image=Path('assets/agenda-muy-nuestro-2027-profesional-dos-versiones.jpg').read_bytes()
+          assert len(image)==368785 and image[:3]==b'\xff\xd8\xff'
+          out=s.replace(old,new,1)
+          assert out.replace(new,old,1)==s
+          p.write_bytes(out)
+          print('Solo se reemplazo la imagen de la ficha de Agenda 2027.')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git rm '.github/workflows/actualizar-portada-agenda-2027-2026-12-21.yml'
+          git diff --cached --stat
+          git commit -m "Mostrar imagen aprobada de la Agenda 2027 Edicion Profesional"
+          git push origin main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
