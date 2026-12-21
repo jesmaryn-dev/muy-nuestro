@@ -1,0 +1,56 @@
+name: Corregir ficha Agenda 2027 - 21 diciembre
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/corregir-agenda-2027-2026-12-21.yml'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  corregir:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Actualizar exclusivamente la ficha autorizada
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('index.html')
+          raw=p.read_bytes()
+          old="<article class=\"family-planner agenda-2027\" id=\"agenda-2027\" aria-labelledby=\"agenda-2027-title\">\n<div class=\"agenda-2027-layout\"><div>\n<div class=\"eyebrow\">YA DISPONIBLE · MUY NUESTRO</div>\n<h2 class=\"section-title\" id=\"agenda-2027-title\">Tu 2027, con espacio para lo importante.</h2>\n<p>La Agenda Muy Nuestro 2027 reúne tu trabajo, tus pendientes y tus planes personales en un diseño elegante en azul petróleo, crema y verde suave. Una palabra positiva te acompaña cada mes.</p>\n<ul class=\"product-features\"><li>Versión imprimible tamaño carta</li><li>PDF rellenable con teclado</li><li>139 páginas en cada versión</li><li>Calendarios y 53 semanas</li><li>Enlaces internos</li><li>5 páginas de anotaciones</li></ul>\n<p>Incluye ambas versiones y una guía breve de uso. Abre el PDF rellenable en Adobe Acrobat Reader u otro lector compatible para escribir desde tu teléfono, tablet o computadora.</p>\n<p class=\"planner-note\"><strong>Precio: $8.99 USD.</strong> Incluye las dos versiones en una descarga digital.</p>\n<a class=\"cta\" href=\"https://payhip.com/b/WVA1g\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Comprar Agenda Muy Nuestro 2027 en Payhip\">Quiero mi Agenda 2027 →</a>\n</div><figure class=\"agenda-2027-cover\"><img src=\"assets/agenda-muy-nuestro-2027-vigente.webp\" alt=\"Agenda Muy Nuestro 2027: versión imprimible y PDF rellenable\" loading=\"lazy\" width=\"1000\" height=\"1000\"/><figcaption>Dos versiones. Una sola compra.</figcaption></figure></div>\n</article>".encode('utf-8')
+          new="<article class=\"family-planner agenda-2027\" id=\"agenda-2027\" aria-labelledby=\"agenda-2027-title\">\n<div class=\"agenda-2027-layout\"><div>\n<div class=\"eyebrow\">YA DISPONIBLE · MUY NUESTRO</div>\n<h2 class=\"section-title\" id=\"agenda-2027-title\">Agenda 2027 — Edición Profesional</h2>\n<p>Organiza tu trabajo, tu vida personal y tus finanzas con la Agenda 2027 — Edición Profesional de Muy Nuestro. Dos versiones en español a color en una sola compra.</p>\n<ul class=\"product-features\"><li>Versión imprimible tamaño carta</li><li>PDF rellenable con teclado</li><li>169 páginas por versión (168 de contenido más portada)</li><li>Calendarios anual y mensuales y 53 semanas en dos páginas</li><li>Metas, hábitos, bienestar y presupuesto</li><li>Enlaces internos y 6 páginas de notas</li></ul>\n<p>Incluye ambas versiones y una guía breve de uso. Abre el PDF rellenable en Adobe Acrobat Reader u otro lector compatible para escribir desde tu teléfono, tablet o computadora.</p>\n<p class=\"planner-note\"><strong id=\"agenda-2027-precio\">Precio especial: $4.50 USD hasta el 31 de diciembre de 2026.</strong> <span id=\"agenda-2027-precio-detalle\">Precio regular: $8.99 USD. Incluye las dos versiones en una descarga digital.</span></p>\n<script>\n(function(){if(Date.now()>=Date.parse(\"2027-01-01T00:00:00-04:00\")){document.getElementById(\"agenda-2027-precio\").textContent=\"Precio: $8.99 USD.\";document.getElementById(\"agenda-2027-precio-detalle\").textContent=\"Incluye las dos versiones en una descarga digital.\";}})();\n</script>\n<a class=\"cta\" href=\"https://payhip.com/b/WVA1g\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Comprar Agenda Muy Nuestro 2027 en Payhip\">Quiero mi Agenda 2027 →</a>\n</div><figure class=\"agenda-2027-cover\"><img src=\"assets/agenda-muy-nuestro-2027-vigente.webp\" alt=\"Agenda Muy Nuestro 2027: versión imprimible y PDF rellenable\" loading=\"lazy\" width=\"1000\" height=\"1000\"/><figcaption>Dos versiones. Una sola compra.</figcaption></figure></div>\n</article>".encode('utf-8')
+          if raw.count(old)!=1:
+              raise SystemExit('La ficha original no coincide exactamente. No se aplicaron cambios.')
+          result=raw.replace(old,new,1)
+          assert result.replace(new,old,1)==raw
+          assert b'https://payhip.com/b/WVA1g' in new
+          assert b'assets/agenda-muy-nuestro-2027-vigente.webp' in new
+          assert '169 páginas por versión'.encode() in new and b'$4.50 USD' in new
+          p.write_bytes(result)
+          print('Verificado: solo se modifico la ficha Agenda 2027.')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git rm '.github/workflows/corregir-agenda-2027-2026-12-21.yml'
+          git diff --cached --stat
+          git commit -m "Corregir solo ficha Agenda 2027: 169 paginas y oferta diciembre"
+          git push origin main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
