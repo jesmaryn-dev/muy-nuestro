@@ -1,0 +1,44 @@
+name: Publicar nuevo espacio del Marketplace
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publicar-marketplace.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Incorporar y comprobar la sección
+        shell: bash
+        run: |
+          python3 scripts/agregar-marketplace.py
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Añade espacio de Marketplace y Moda y accesorios"
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+      - name: Esperar disponibilidad del archivo de publicación
+        run: sleep 20
+      - name: Publicar sitio
+        id: deployment
+        uses: actions/deploy-pages@v4
