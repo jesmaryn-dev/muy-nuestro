@@ -38,8 +38,8 @@ shareButton.addEventListener('click', async () => {
 });
 
 // Preserve shared links to earlier advice and the previously featured video.
-const archivedLink = /^#(?:consejo-(00[1-9]|01[0135678])|video-(00[689]|01[38])|tarjeta-(01[015678]))$/.exec(location.hash);
-if (tip.id === 'consejo-019' && archivedLink) {
+const archivedLink = /^#(?:consejo-(00[1-9]|01[01356789])|video-(00[689]|01[389])|tarjeta-(01[0156789]))$/.exec(location.hash);
+if (tip.id === 'consejo-021' && archivedLink) {
   const edition = archivedLink[1] || archivedLink[2] || archivedLink[3];
   location.replace(new URL(`${edition}/${location.hash}`, location.href));
 }
